@@ -500,10 +500,12 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Resources\ErrorMessages.resx">
+      <ManifestResourceName>ILGPU.Resources.ErrorMessages</ManifestResourceName>
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>ErrorMessages.Designer.cs</LastGenOutput>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\RuntimeErrorMessages.resx">
+      <ManifestResourceName>ILGPU.Resources.RuntimeErrorMessages</ManifestResourceName>
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>RuntimeErrorMessages.Designer.cs</LastGenOutput>
     </EmbeddedResource>
