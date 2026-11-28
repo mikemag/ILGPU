@@ -103,10 +103,10 @@ public sealed class CLAccelerator : Accelerator
         NativePtr = contextPtr;
 
         Bind();
-        DefaultStream = CreateStreamInternal(AcceleratorStreamFlags.None);
-
+        // Streams derive their warp count from WarpSize during construction.
         InitVendorFeatures();
         InitSubGroupSupport(description);
+        DefaultStream = CreateStreamInternal(AcceleratorStreamFlags.None);
 
         OnAcceleratorCreated();
     }
@@ -117,9 +117,7 @@ public sealed class CLAccelerator : Accelerator
     private void InitVendorFeatures()
     {
         // Check major vendor features
-        if (Device.Vendor == CLDeviceVendor.Nvidia ||
-            Device.Vendor == CLDeviceVendor.AMD ||
-            Device.Vendor == CLDeviceVendor.Intel)
+        if (WarpSize > 0)
         {
             return;
         }
@@ -184,7 +182,9 @@ public sealed class CLAccelerator : Accelerator
                         .CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE_KHR,
                     localGroupSizes,
                     out IntPtr subGroupSize);
-                WarpSize = subGroupSize.ToInt32();
+                hasSubGroups = hasSubGroups && subGroupSize.ToInt64() > 0;
+                if (hasSubGroups)
+                    WarpSize = subGroupSize.ToInt32();
             }
             catch (AccessViolationException)
             {
