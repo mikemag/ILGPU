@@ -55,4 +55,13 @@ public abstract class WarpExecutionTests : ExecutionTestBase
         Assert.False(result.TimedOut, "Process timed out");
         Assert.Equal(4, result.StdOutLines.Length);
     }
+
+    [SkippableFact]
+    public async Task Int32Shuffle_ProducesCorrectOutput()
+    {
+        await VerifyProgramOutputAsync(
+            "TestPrograms/Warp/Int32Shuffle.cs",
+            ["Kernels.Int32ShuffleKernel"],
+            ["All lanes matched."]);
+    }
 }

@@ -282,13 +282,11 @@ sealed class ControlFlowReconstructor(Method method)
             condition = header.TerminationCondition;
         }
 
-        // Check if this is a do-while loop (back edge directly to header
-        // without condition check). Detect BEFORE for-loop, because do-while
-        // bodies compute values used after the loop exit, and converting
-        // to for-loop would block-scope those values.
-        bool isDoWhile = loop.BackEdges.Length > 0 &&
-                         loop.BackEdges[0].TerminationKind ==
-                         BlockTerminationKind.Unconditional;
+        // An unconditional back edge is also the normal shape of a
+        // pre-tested while loop. Its header branches directly to the exit.
+        bool isDoWhile = loop.BackEdges.Length > 0
+            && loop.BackEdges[0].TerminationKind == BlockTerminationKind.Unconditional
+            && !loop.Breakers.Contains(header);
 
         // Self-loop detection: if the header IS a back-edge block, the body
         // and condition are in the same block. This has do-while semantics
@@ -544,7 +542,8 @@ sealed class ControlFlowReconstructor(Method method)
         isIncrement = false;
 
         // Check for arithmetic operations like phi + step or phi - step
-        if (updateValue is BinaryArithmeticValue arith)
+        if (updateValue is BinaryArithmeticValue arith
+            && arith.Kind is BinaryArithmeticKind.Add or BinaryArithmeticKind.Sub)
         {
             // Check if one operand is the phi itself
             var left = arith.GetValue<Value>(0);

@@ -23,6 +23,15 @@ public abstract class SharedMemoryExecutionTests : ExecutionTestBase
         : base(output, backend) { }
 
     [SkippableFact]
+    public async Task GroupedReduction_WritesEachPartialAfterTheLoop()
+    {
+        await VerifyProgramOutputAsync(
+            "TestPrograms/SharedMemory/GroupedReduction.cs",
+            ["Kernels.SumEight"],
+            ["36", "100", "54"]);
+    }
+
+    [SkippableFact]
     public async Task SharedVariable_ProducesCorrectOutput()
     {
         // shared[groupIdx] = groupIdx * 2; data[index] = shared[groupIdx]

@@ -69,10 +69,10 @@ sealed class VectorBufferAllocator
     /// <summary>
     /// Runs liveness analysis and linear-scan allocation, returning pool metadata.
     /// </summary>
-    public BufferPoolMetadata Allocate()
+    public BufferPoolMetadata Allocate(List<BasicBlock> blocks)
     {
         // Step 1: Build a linear position map for all values
-        var positionMap = BuildPositionMap();
+        var positionMap = BuildPositionMap(blocks);
 
         // Step 2: Compute live intervals for vector buffer values
         int maxPosition = positionMap.Count > 0
@@ -84,15 +84,16 @@ sealed class VectorBufferAllocator
     }
 
     /// <summary>
-    /// Assigns a sequential position number to every value by iterating blocks
-    /// in reverse post order.
+    /// Assigns a sequential position number to every value in emission order.
+    /// Reverse postorder can place a loop exit before the body, letting a body
+    /// temporary overwrite an address that the exit still needs.
     /// </summary>
-    private Dictionary<Value, int> BuildPositionMap()
+    private Dictionary<Value, int> BuildPositionMap(List<BasicBlock> blocks)
     {
         var map = new Dictionary<Value, int>();
         int pos = 0;
 
-        foreach (var block in _method.Blocks)
+        foreach (var block in blocks)
         {
             if (!_codePlacement.TryGetPlacedBlock(block, out var placedBlock))
                 continue;

@@ -86,15 +86,19 @@ sealed class CPUMethodEmitter(
         var analysis = new VectorizationAnalysis(
             method, vectorizeFirstParam: hasIndexParam);
 
+        var controlFlow = ControlFlowReconstructor.Reconstruct(method);
+        var codePlacement = method.CreateCodePlacement();
+
         // For entry point in pooled mode, compute buffer pool metadata
         // before emitting the signature (the signature needs the pool slots).
         if (poolBuffers && isEntryPoint)
         {
-            var codePlacement = method.CreateCodePlacement();
+            var blocks = new List<BasicBlock>();
+            CollectBlocks(controlFlow, blocks);
             var config = (CPULanguageConfiguration)context.LanguageConfig;
             var allocator = new VectorBufferAllocator(
                 method, codePlacement, analysis, config);
-            var meta = allocator.Allocate();
+            var meta = allocator.Allocate(blocks);
             // Only use the pool when there are actual buffer slots;
             // otherwise fall through to non-pooled behavior.
             if (meta.Slots.Count > 0)
@@ -148,7 +152,7 @@ sealed class CPUMethodEmitter(
         }
 
         // Emit method body with vectorized control flow
-        EmitVectorizedMethodBody(method, analysis);
+        EmitVectorizedMethodBody(method, analysis, controlFlow, codePlacement);
 
         // Non-entry methods with return values: emit the return statement.
         // The exit block's TerminationValue holds the merged return value
@@ -530,9 +534,13 @@ sealed class CPUMethodEmitter(
     /// </summary>
     /// <param name="method">The method to emit.</param>
     /// <param name="analysis">The vectorization analysis.</param>
+    /// <param name="controlFlow">The control flow used to order buffer lifetimes.</param>
+    /// <param name="codePlacement">The placement of values within each block.</param>
     private void EmitVectorizedMethodBody(
         Method method,
-        VectorizationAnalysis analysis)
+        VectorizationAnalysis analysis,
+        ControlFlowStructure controlFlow,
+        CodePlacement codePlacement)
     {
         // Emit #line directive for method start if available
         EmitLineDirective(method.EntryBlock.Location);
@@ -561,12 +569,6 @@ sealed class CPUMethodEmitter(
             }
             expressionEmitter.BroadcastNameOverrides = overrides;
         }
-
-        // Reconstruct control flow from basic blocks
-        var controlFlow = ControlFlowReconstructor.Reconstruct(method);
-
-        // Create code placement analysis for value ordering
-        var codePlacement = method.CreateCodePlacement();
 
         // Allocate SSA variables (using vectorized types)
         EmitVariableDeclarations(method, codePlacement, analysis);
@@ -1937,7 +1939,7 @@ sealed class CPUMethodEmitter(
     /// </summary>
     private static void CollectBlocks(
         ControlFlowStructure structure,
-        HashSet<BasicBlock> result)
+        ICollection<BasicBlock> result)
     {
         foreach (var element in structure.Elements)
         {
