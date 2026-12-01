@@ -68,4 +68,13 @@ public abstract class SharedMemoryExecutionTests : ExecutionTestBase
             ["Kernels.SharedRefSelectSameArrayKernel"],
             ["11", "22", "33", "44"]);
     }
+
+    [SkippableFact]
+    public async Task GroupedReduction_WritesEachPartialAfterTheLoop()
+    {
+        await VerifyProgramOutputAsync(
+            "TestPrograms/SharedMemory/GroupedReduction.cs",
+            ["Kernels.SumEight"],
+            ["36", "100", "54"]);
+    }
 }

@@ -114,4 +114,13 @@ public abstract class WarpExecutionTests : ExecutionTestBase
             ["Kernels.WarpShuffleLongKernel"],
             ["8589934603", "12884901900", "17179869197", "4294967306"]);
     }
+
+    [SkippableFact]
+    public async Task Int32Shuffle_ProducesCorrectOutput()
+    {
+        await VerifyProgramOutputAsync(
+            "TestPrograms/Warp/Int32Shuffle.cs",
+            ["Kernels.Int32ShuffleKernel"],
+            ["All lanes matched."]);
+    }
 }

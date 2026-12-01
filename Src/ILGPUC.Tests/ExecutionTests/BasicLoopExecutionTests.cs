@@ -162,4 +162,13 @@ public abstract class BasicLoopExecutionTests : ExecutionTestBase
                 "4858", "13239", "21140", "29311"
             ]);
     }
+
+    [SkippableFact]
+    public async Task HalvingLoop_ProducesCorrectOutput()
+    {
+        await VerifyProgramOutputAsync(
+            "TestPrograms/BasicLoop/HalvingLoop.cs",
+            ["Kernels.HalvingLoopKernel"],
+            ["18421", "18421", "1842", "184", "1", "1", "1", "1"]);
+    }
 }
